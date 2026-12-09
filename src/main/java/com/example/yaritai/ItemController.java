@@ -39,13 +39,17 @@ public class ItemController {
     @PostMapping("/add")
     public String add(@RequestParam String text, RedirectAttributes redirect) {
         String trimmed = text.strip();
-        // 画面の maxlength はブラウザ任せなので、サーバーでも上限を確かめる
-        if (trimmed.isEmpty() || trimmed.length() > 100) {
+        if (trimmed.isEmpty()) {
             return "redirect:/";
         }
-        if (store.add(trimmed)) {
+        // 画面の maxlength はブラウザ任せなので、サーバーでも上限を確かめる
+        if (trimmed.codePointCount(0, trimmed.length()) > 100) {
+            redirect.addFlashAttribute("message", "100文字以内で書いてください");
+        } else if (store.add(trimmed)) {
             redirect.addFlashAttribute("message", "「" + trimmed + "」を追加しました");
             redirect.addFlashAttribute("justAdded", trimmed);
+        } else {
+            redirect.addFlashAttribute("message", "「" + trimmed + "」はもうリストにあります");
         }
         return "redirect:/";
     }
@@ -53,11 +57,19 @@ public class ItemController {
     @PostMapping("/done")
     public String done(@RequestParam String id, @RequestParam(defaultValue = "") String comment,
             RedirectAttributes redirect) {
-        String note = comment.strip();
-        store.markDone(id, note.length() > 200 ? note.substring(0, 200) : note);
+        if (!store.markDone(id, cut(comment.strip(), 200))) {
+            redirect.addFlashAttribute("message", "その項目は見つかりませんでした");
+            return "redirect:/";
+        }
         redirect.addFlashAttribute("message", "おつかれさま！「やったこと」に記録しました");
         redirect.addFlashAttribute("justDone", id);
         return "redirect:/#just-done";
+    }
+
+    // 文字数で切る。substring だと絵文字が半分に割れて保存できなくなるため
+    static String cut(String s, int max) {
+        int count = s.codePointCount(0, s.length());
+        return count <= max ? s : s.substring(0, s.offsetByCodePoints(0, max));
     }
 
     @PostMapping("/delete")

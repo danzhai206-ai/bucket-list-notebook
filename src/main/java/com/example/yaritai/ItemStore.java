@@ -2,15 +2,20 @@ package com.example.yaritai;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.charset.MalformedInputException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -18,9 +23,11 @@ import tools.jackson.databind.json.JsonMapper;
 @Component
 public class ItemStore {
 
+    private static final Logger log = LoggerFactory.getLogger(ItemStore.class);
+
     private final Path file;
     private final JsonMapper json = JsonMapper.builder().build();
-    private final List<Item> items = new ArrayList<>();
+    private List<Item> items = List.of();
 
     public ItemStore(@Value("${yaritai.data-file:data/items.json}") Path file) {
         this.file = file;
@@ -28,7 +35,7 @@ public class ItemStore {
     }
 
     public synchronized List<Item> all() {
-        return List.copyOf(items);
+        return items;
     }
 
     // 同じ内容がまだ「やりたいこと」にあれば追加しない（ボタンの2度押し対策）
@@ -36,19 +43,31 @@ public class ItemStore {
         if (items.stream().anyMatch(i -> !i.done() && i.text().equals(text))) {
             return false;
         }
-        items.add(new Item(UUID.randomUUID().toString(), text, false, ""));
-        save();
+        List<Item> next = new ArrayList<>(items);
+        next.add(new Item(UUID.randomUUID().toString(), text, false, ""));
+        commit(next);
         return true;
     }
 
-    public synchronized void markDone(String id, String comment) {
-        items.replaceAll(i -> i.id().equals(id) ? new Item(i.id(), i.text(), true, comment) : i);
-        save();
+    // まだ「やった」になっていない項目が見つかったときだけ true
+    public synchronized boolean markDone(String id, String comment) {
+        if (items.stream().noneMatch(i -> i.id().equals(id) && !i.done())) {
+            return false;
+        }
+        commit(items.stream()
+                .map(i -> i.id().equals(id) ? new Item(i.id(), i.text(), true, comment) : i)
+                .toList());
+        return true;
     }
 
     public synchronized void delete(String id) {
-        items.removeIf(i -> i.id().equals(id));
-        save();
+        commit(items.stream().filter(i -> !i.id().equals(id)).toList());
+    }
+
+    // 保存に成功してから一覧を差し替える。失敗したら画面とファイルの中身がずれないよう元のまま
+    private void commit(List<Item> next) {
+        save(next);
+        items = List.copyOf(next);
     }
 
     private void load() {
@@ -56,20 +75,29 @@ public class ItemStore {
             return;
         }
         try {
-            items.addAll(json.readValue(Files.readString(file), new TypeReference<List<Item>>() {}));
+            items = List.copyOf(json.readValue(Files.readString(file), new TypeReference<List<Item>>() {}));
+        } catch (JacksonException | MalformedInputException e) {
+            // 壊れたファイルで起動できなくならないよう、別名で残して空から始める
+            Path broken = file.resolveSibling(file.getFileName() + ".broken");
+            log.warn("{} が読めないため {} に移して、空の一覧で始めます", file, broken, e);
+            try {
+                Files.move(file, broken, StandardCopyOption.REPLACE_EXISTING);
+            } catch (IOException moveError) {
+                throw new UncheckedIOException(moveError);
+            }
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
     }
 
-    private void save() {
+    private void save(List<Item> list) {
         try {
             Path parent = file.toAbsolutePath().getParent();
             Files.createDirectories(parent);
             // いったん別名で書いてから置き換える。書き込み途中で止まってもデータが消えないように
             Path tmp = parent.resolve(file.getFileName() + ".tmp");
-            Files.writeString(tmp, json.writeValueAsString(items));
-            Files.move(tmp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            Files.writeString(tmp, json.writeValueAsString(list));
+            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
