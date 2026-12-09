@@ -1,0 +1,182 @@
+/* 手帳・ノート風。机（背景）の上に1枚のノートが置いてあるイメージ */
+:root {
+  --desk: #e6dcc6;
+  --paper: #fbf7ec;
+  --ink: #26304a;
+  --ink-blue: #2e4a7d;
+  --ink-blue-dark: #223a64;
+  --muted: #5c6170;
+  --rule: #cdd8e6;
+  --note: #fff1bf;
+  --stamp: #b0392b;
+  --focus: #d9952b;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--desk);
+  color: var(--ink);
+  font-family: "Klee One", "Yu Gothic UI", "Meiryo", sans-serif;
+  font-size: 18px;
+  line-height: 1.7;
+}
+::selection { background: var(--note); color: var(--ink); }
+
+.page {
+  max-width: 680px;
+  margin: 32px auto 64px;
+  padding: 40px 40px 56px;
+  background: var(--paper);
+  border-radius: 6px;
+  box-shadow: 0 2px 4px rgba(70, 50, 20, .08), 0 12px 32px rgba(70, 50, 20, .12);
+}
+@media (max-width: 559px) {
+  .page { margin: 0; padding: 24px 18px 48px; border-radius: 0; box-shadow: none; min-height: 100vh; }
+}
+
+h1 {
+  font-size: 34px; font-weight: 600; margin: 0 0 24px;
+  padding-bottom: 12px; border-bottom: 2px solid var(--ink);
+}
+h2 { font-size: 22px; font-weight: 600; margin: 40px 0 4px; }
+.count { font-size: 16px; color: var(--muted); font-weight: 400; margin-left: 4px; }
+.muted { color: var(--muted); }
+form { margin: 0; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.row input { flex: 1; min-width: 0; }
+
+/* ボタン */
+.btn {
+  display: inline-block; font: inherit; font-size: 17px; font-weight: 600;
+  padding: 8px 18px; min-height: 44px;
+  border: 1.5px solid var(--ink-blue); border-radius: 8px;
+  background: transparent; color: var(--ink-blue);
+  text-decoration: none; cursor: pointer; list-style: none;
+  transition: background-color .15s ease-out;
+}
+.btn::-webkit-details-marker { display: none; }
+.btn:hover { background: #e9eef6; }
+.btn.primary { background: var(--ink-blue); color: #fff; }
+.btn.primary:hover { background: var(--ink-blue-dark); }
+.btn.big {
+  display: block; text-align: center; font-size: 22px; padding: 14px;
+  background: var(--ink-blue); color: #fff; border-radius: 10px;
+}
+.btn.big:hover { background: var(--ink-blue-dark); }
+.btn-text {
+  font: inherit; font-size: 16px; background: none; border: none; cursor: pointer;
+  min-height: 44px; padding: 0 8px; border-radius: 8px;
+}
+.btn-text:hover { text-decoration: underline; text-underline-offset: 4px; }
+.danger { color: var(--stamp); }
+.btn:focus-visible, .btn-text:focus-visible, input:focus-visible {
+  outline: 3px solid var(--focus); outline-offset: 2px;
+}
+
+/* 入力欄はノートの罫線に書き込む形 */
+input {
+  font: inherit; color: var(--ink); caret-color: var(--ink-blue);
+  padding: 8px 4px; background: transparent;
+  border: none; border-bottom: 2px solid var(--ink-blue); border-radius: 0;
+}
+input::placeholder { color: var(--muted); }
+.write { margin-top: 28px; }
+
+/* 提案は付せんに書いたメモ */
+.note {
+  margin-top: 20px; padding: 18px 20px; background: var(--note);
+  border-radius: 2px; transform: rotate(-0.6deg);
+  box-shadow: 0 2px 6px rgba(70, 50, 20, .15);
+}
+.note-text { font-size: 24px; font-weight: 600; margin: 0 0 12px; }
+.suggest .muted { margin: 12px 0 0; }
+
+/* お知らせ */
+.message {
+  margin: 0 0 20px; padding: 10px 14px; font-size: 17px;
+  background: #e3ede4; color: #24452d; border: 1px solid #b8d0bd; border-radius: 6px;
+}
+
+/* 一覧はノートの罫線1行に1件 */
+.lines { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--rule); }
+.line {
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 12px 2px; border-bottom: 1px solid var(--rule);
+}
+.line-text { font-size: 19px; }
+.actions { justify-content: space-between; }
+details[open] { width: 100%; }
+details[open] summary { margin-bottom: 10px; background: #e9eef6; }
+
+/* やったこと：はんこを押す */
+.line.done { flex-direction: row; align-items: center; gap: 12px; }
+.done-body { flex: 1; display: flex; flex-direction: column; }
+.done .line-text { color: var(--muted); }
+.comment { font-size: 16px; color: var(--ink); }
+.stamp {
+  flex: none; display: grid; place-items: center;
+  width: 58px; height: 58px; border: 2.5px solid var(--stamp); border-radius: 50%;
+  color: var(--stamp); font-size: 15px; font-weight: 600; letter-spacing: .05em;
+  transform: rotate(-12deg);
+}
+
+@media (min-width: 560px) {
+  .line:not(.done) { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .line:not(.done) .line-text { flex: 1; }
+  .actions { gap: 16px; }
+  .line:has(details[open]) .actions { width: 100%; }
+}
+
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; white-space: nowrap; clip: rect(0 0 0 0); clip-path: inset(50%); }
+
+/* ===== 動き ===== */
+:root { --ease-out: cubic-bezier(0.16, 1, 0.3, 1); }
+
+/* ボタンは押すと少し沈む */
+.btn, .btn-text { transition: background-color .15s ease-out, transform .1s ease-out; }
+.btn:active, .btn-text:active { transform: translateY(1px); }
+
+/* 付せんがペタッと貼られる */
+.note { animation: note-stick .42s var(--ease-out); }
+@keyframes note-stick {
+  from {
+    transform: translate(6px, -14px) rotate(-4deg) scale(1.03);
+    box-shadow: 0 14px 24px rgba(70, 50, 20, .22);
+  }
+  to {
+    transform: rotate(-0.6deg);
+    box-shadow: 0 2px 6px rgba(70, 50, 20, .15);
+  }
+}
+
+/* 追加した行に蛍光ペンの色がつき、すっと消える */
+.just-added { animation: highlight 1.6s ease-out; }
+@keyframes highlight {
+  0%, 30% { background-color: var(--note); }
+  100% { background-color: transparent; }
+}
+
+/* やった：はんこが上から降りてきてポンと押される（見せ場） */
+.just-done { scroll-margin: 40vh 0; }
+.just-done .stamp { animation: stamp-press .55s var(--ease-out) .25s backwards; }
+@keyframes stamp-press {
+  0% { transform: translateY(-18px) rotate(-24deg) scale(1.9); opacity: .25; filter: blur(2px); }
+  55% { transform: rotate(-12deg) scale(.94); opacity: 1; filter: blur(0); }
+  100% { transform: rotate(-12deg) scale(1); }
+}
+/* はんこが押された瞬間に、行がわずかに沈む */
+.just-done { animation: paper-jolt .2s ease-out .55s; }
+@keyframes paper-jolt {
+  50% { transform: translateY(1.5px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .btn-text { transition: background-color .15s ease-out; }
+  .btn:active, .btn-text:active { transform: none; }
+  .note, .just-done { animation: none; }
+  /* 動きは止めても「押された」ことは色の変化で伝える */
+  .just-done .stamp { animation: stamp-fade .3s ease-out; }
+  @keyframes stamp-fade { from { opacity: 0; } }
+}

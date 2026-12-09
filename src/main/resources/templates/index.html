@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>やりたいこと帳</title>
+  <link rel="stylesheet" href="/fonts/klee.css">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main class="page">
+  <h1>やりたいこと帳</h1>
+  <p th:if="${message != null}" class="message" role="status" th:text="${message}">追加しました</p>
+
+  <section class="suggest">
+    <a class="btn big" href="/?suggest">なにか提案して</a>
+    <div th:if="${suggestion != null}" class="note">
+      <p class="note-text" th:text="${suggestion}">提案</p>
+      <div class="row">
+        <form method="post" action="/add">
+          <input type="hidden" name="text" th:value="${suggestion}">
+          <button class="btn primary">やりたい！に追加</button>
+        </form>
+        <a class="btn" href="/?suggest">別のを見る</a>
+      </div>
+    </div>
+    <p th:if="${noMoreSuggestions}" class="muted">候補は全部リストに入っています。自分でも考えてみよう！</p>
+  </section>
+
+  <form method="post" action="/add" class="row write">
+    <label for="text" class="visually-hidden">やりたいこと</label>
+    <input id="text" name="text" placeholder="思いついたやりたいことを書く" maxlength="100" autocomplete="off" required>
+    <button class="btn primary">追加</button>
+  </form>
+
+  <section>
+    <h2>やりたいこと <span class="count" th:text="${todo.size()}">0</span></h2>
+    <p th:if="${todo.isEmpty()}" class="muted">まだありません。上で提案してもらうか、自分で書いてみよう。</p>
+    <ul class="lines">
+      <li th:each="item : ${todo}" class="line" th:classappend="${item.text() == justAdded} ? just-added">
+        <span class="line-text" th:text="${item.text()}">内容</span>
+        <div class="row actions">
+          <details>
+            <summary class="btn done-btn">やった！</summary>
+            <form method="post" action="/done" class="row">
+              <input type="hidden" name="id" th:value="${item.id()}">
+              <input name="comment" placeholder="ひとこと感想（空でもOK）" maxlength="200" aria-label="ひとこと感想">
+              <button class="btn primary">記録する</button>
+            </form>
+          </details>
+          <form method="post" action="/delete" onsubmit="return confirm('削除しますか？')">
+            <input type="hidden" name="id" th:value="${item.id()}">
+            <button class="btn-text danger">削除</button>
+          </form>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+  <section th:if="${!done.isEmpty()}">
+    <h2>やったこと <span class="count" th:text="${done.size()}">0</span></h2>
+    <ul class="lines">
+      <li th:each="item : ${done}" class="line done" th:classappend="${item.id() == justDone} ? just-done" th:id="${item.id() == justDone} ? just-done">
+        <div class="done-body">
+          <span class="line-text" th:text="${item.text()}">内容</span>
+          <span class="comment" th:if="${!item.comment().isEmpty()}">感想：<span th:text="${item.comment()}">感想</span></span>
+        </div>
+        <span class="stamp">やった</span>
+      </li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>
