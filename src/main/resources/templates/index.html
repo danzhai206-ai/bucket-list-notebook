@@ -66,6 +66,10 @@
           <span class="comment" th:if="${!item.comment().isEmpty()}">感想：<span th:text="${item.comment()}">感想</span></span>
         </div>
         <span class="stamp">やった</span>
+        <form method="post" action="/delete" onsubmit="return confirm('削除しますか？')">
+          <input type="hidden" name="id" th:value="${item.id()}">
+          <button class="btn-text danger">削除</button>
+        </form>
       </li>
     </ul>
   </section>
